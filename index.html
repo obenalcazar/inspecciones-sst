@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inspecciones SST — Grupo Superior</title>
+<style>
+  :root {
+    --gs-blue: #185FA5; --gs-blue-light: #dceaf7; --gs-blue-dark: #0C447C;
+    --gs-orange: #BA7517; --gs-orange-light: #faeeda;
+    --gs-green: #3B6D11; --gs-green-light: #eaf3de;
+    --gs-red: #A32D2D; --gs-red-light: #fcebeb;
+    --bg: #ffffff; --bg2: #f5f5f3; --border: rgba(0,0,0,0.15);
+    --text: #1a1a1a; --text2: #6b6b6b; --radius: 10px; --radius-sm: 7px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1e; --bg2: #2a2a2a; --border: rgba(255,255,255,0.15);
+      --text: #f0f0f0; --text2: #aaaaaa;
+      --gs-blue-light: #1a3a5c; --gs-green-light: #1e3a0d; --gs-red-light: #3a1515; --gs-orange-light: #3a2a0a;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg2); color: var(--text); min-height: 100vh; }
+  .app { max-width: 680px; margin: 0 auto; padding: 1rem 0.75rem 4rem; }
+
+  /* HEADER */
+  .header {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0.85rem 1.25rem;
+    margin-bottom: 1.25rem; display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .header-logo { height: 46px; object-fit: contain; flex-shrink: 0; }
+  .header-text { flex: 1; }
+  .header-text h1 { font-size: 15px; font-weight: 600; color: var(--text); }
+  .header-text p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .date-badge {
+    font-size: 11px; color: var(--text2); background: var(--bg2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 4px 10px; white-space: nowrap;
+  }
+
+  /* TABS */
+  .tabs { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .tab {
+    flex: 1; padding: 10px 8px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--bg);
+    cursor: pointer; font-size: 13px; color: var(--text2);
+    text-align: center; transition: all 0.15s; font-family: inherit;
+  }
+  .tab.active { background: var(--gs-blue-light); border-color: var(--gs-blue); color: var(--gs-blue-dark); font-weight: 600; }
+
+  /* PROGRESS */
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 1.25rem; }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--gs-blue); transition: width 0.35s; }
+
+  /* SECTION */
+  .section {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .section-title {
+    font-size: 11px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem;
+  }
+
+  /* FIELDS */
+  .field-group { margin-bottom: 14px; }
+  .field-label { font-size: 13px; color: var(--text2); margin-bottom: 5px; display: block; }
+  .field-input {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px;
+    background: var(--bg); color: var(--text); font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .field-input:focus { outline: none; border-color: var(--gs-blue); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
+
+  /* CHECK ITEMS */
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); margin-bottom: 8px; transition: border-color 0.15s;
+  }
+  .check-label { flex: 1; }
+  .check-label span { font-size: 14px; color: var(--text); display: block; }
+  .check-label small { font-size: 12px; color: var(--text2); margin-top: 2px; display: block; }
+  .obs-input {
+    width: 100%; margin-top: 8px; padding: 7px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 12px; color: var(--text); background: var(--bg2);
+    font-family: inherit; display: none; resize: vertical;
+  }
+  .obs-input.show { display: block; }
+  .status-btns { display: flex; gap: 5px; flex-shrink: 0; margin-top: 2px; }
+  .status-btn {
+    padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid;
+    font-size: 11px; cursor: pointer; font-family: inherit; font-weight: 500; transition: all 0.1s;
+  }
+  .status-btn.ok { border-color: var(--gs-green); color: var(--gs-green); background: transparent; }
+  .status-btn.ok.sel { background: var(--gs-green-light); }
+  .status-btn.nok { border-color: var(--gs-red); color: var(--gs-red); background: transparent; }
+  .status-btn.nok.sel { background: var(--gs-red-light); }
+  .status-btn.na { border-color: var(--border); color: var(--text2); background: transparent; }
+  .status-btn.na.sel { background: var(--bg2); }
+
+  /* SUMMARY */
+  .summary-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    margin-bottom: 1rem; display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .sum-item { text-align: center; }
+  .sum-num { font-size: 22px; font-weight: 600; }
+  .sum-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .sum-ok { color: var(--gs-green); }
+  .sum-nok { color: var(--gs-red); }
+
+  /* HALLAZGOS */
+  .hallazgo-card {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px; margin-bottom: 10px; background: var(--bg2);
+  }
+  .hallazgo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .hallazgo-num { font-size: 12px; font-weight: 600; color: var(--text2); }
+  .btn-remove { font-size: 12px; color: var(--gs-red); cursor: pointer; border: none; background: none; font-family: inherit; }
+  .severity-row { display: flex; gap: 6px; margin-top: 8px; }
+  .sev-btn {
+    flex: 1; padding: 6px 4px; border: 1px solid; border-radius: var(--radius-sm);
+    font-size: 11px; font-weight: 500; text-align: center; cursor: pointer; font-family: inherit;
+  }
+  .sev-btn.alto { border-color: var(--gs-red); color: var(--gs-red); background: transparent; }
+  .sev-btn.alto.sel { background: var(--gs-red-light); }
+  .sev-btn.medio { border-color: var(--gs-orange); color: var(--gs-orange); background: transparent; }
+  .sev-btn.medio.sel { background: var(--gs-orange-light); }
+  .sev-btn.bajo { border-color: var(--gs-green); color: var(--gs-green); background: transparent; }
+  .sev-btn.bajo.sel { background: var(--gs-green-light); }
+
+  .btn-add {
+    width: 100%; padding: 11px; border: 1px dashed var(--border);
+    border-radius: var(--radius-sm); background: transparent; cursor: pointer;
+    font-size: 13px; color: var(--text2); font-family: inherit; transition: all 0.15s;
+  }
+  .btn-add:hover { border-color: var(--gs-blue); color: var(--gs-blue); background: var(--gs-blue-light); }
+
+  /* SIGNATURE */
+  .signature-box {
+    border: 1px solid var(--border); border-radius: var(--radius-sm); height: 130px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: crosshair; position: relative; overflow: hidden; background: var(--bg2);
+  }
+  .signature-box canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .sig-placeholder { font-size: 13px; color: var(--text2); pointer-events: none; z-index: 1; }
+  .sig-clear { position: absolute; top: 7px; right: 10px; font-size: 11px; color: var(--gs-red); cursor: pointer; z-index: 2; background: none; border: none; font-family: inherit; font-weight: 500; }
+
+  /* SEND */
+  .send-row { display: flex; gap: 8px; margin-top: 1rem; }
+  .btn-send {
+    flex: 1; padding: 13px; border-radius: var(--radius-sm); border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.15s;
+  }
+  .btn-send:hover { opacity: 0.85; }
+  .btn-mail { background: var(--gs-blue-light); color: var(--gs-blue-dark); }
+  .btn-wa { background: var(--gs-green-light); color: var(--gs-green); }
+  .recipients-note { font-size: 11px; color: var(--text2); margin-top: 8px; text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <img class="header-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAlCAYAAACMlhqkAAAACXBIWXMAAAsTAAALEwEAmpwYAAAF8WlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNy4yLWMwMDAgNzkuMWI2NWE3OWI0LCAyMDIyLzA2LzEzLTIyOjAxOjAxICAgICAgICAiPiA8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiPiA8cmRmOkRlc2NyaXB0aW9uIHJkZjphYm91dD0iIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtbG5zOnhtcE1NPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvbW0vIiB4bWxuczpzdFJlZj0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL3NUeXBlL1Jlc291cmNlUmVmIyIgeG1wOkNyZWF0b3JUb29sPSJBZG9iZSBQaG90b3Nob3AgMjQuMCAoTWFjaW50b3NoKSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDo0MjE3NkZDNkI4NDgxMUVEQkU2MEE5NTU0RjhBMjNBMyIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDo0MjE3NkZDN0I4NDgxMUVEQkU2MEE5NTU0RjhBMjNBMyI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOjQyMTc2RkM0Qjg0ODExRURCRTYwQTk1NTRGOEEYQ0EzIiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOjQyMTc2RkM1Qjg0ODExRURCRTYwQTk1NTRGOEEYQ0EzIi8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+AAADi0lEQVRoge2ZS2hUQRiGv5moMd4SFRUvqCiCF9SCYqGoBS8LL6goKi5EcCGCCxEXIrgQwY0ILkRwIYIbEdyI4EIEFyK4EMGFiIiIiGTmnJk5k5nJTDKTnDMzOefMmTPnzJkzycxJ/gcREZE/oSiKiEhERCIiMiIiEREZERGJiMiIiERERERERERERERERERERERERERERERERERERGTknwEEAf8BIQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBgYCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA" alt="Superior">
+    <div class="header-text">
+      <h1>Inspecciones SST</h1>
+      <p>Grupo Superior S.A. — Departamento de Seguridad y Salud</p>
+    </div>
+    <div class="date-badge" id="date-badge"></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(0)">EPP y Dispositivos</button>
+    <button class="tab" onclick="switchTab(1)">Recorrido de planta</button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+
+  <!-- PANEL 0: EPP -->
+  <div id="panel-0">
+    <div class="section">
+      <div class="section-title">Datos generales</div>
+      <div class="row2">
+        <div class="field-group">
+          <label class="field-label">Responsable</label>
+          <select class="field-input" id="epp-responsable">
+            <option value="">Seleccionar...</option>
+            <option>Patricio Vásquez</option>
+            <option>Goldi Ramírez</option>
+            <option>Franklin Cando</option>
+            <option>Valeria Olivo</option>
+            <option>Lisbeth Tibanquiza</option>
+            <option>Octavio Benalcázar</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Área / línea</label>
+          <input class="field-input" id="epp-area" type="text" placeholder="Ej: Línea D galletas">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field-group">
+          <label class="field-label">Turno</label>
+          <select class="field-input" id="epp-turno">
+            <option value="">Seleccionar...</option>
+            <option>Mañana</option><option>Tarde</option><option>Noche</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">N.° trabajadores evaluados</label>
+          <input class="field-input" id="epp-workers" type="number" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Equipo de protección personal</div>
+      <div id="epp-list"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Dispositivos de seguridad</div>
+      <div id="disp-list"></div>
+    </div>
+
+    <div class="summary-card" id="epp-summary" style="display:none">
+      <div class="sum-item"><div class="sum-num sum-ok" id="sum-ok">0</div><div class="sum-label">Conformes</div></div>
+      <div class="sum-item"><div class="sum-num sum-nok" id="sum-nok">0</div><div class="sum-label">No conformes</div></div>
+      <div class="sum-item"><div class="sum-num" id="sum-na" style="color:var(--text2)">0</div><div class="sum-label">N/A</div></div>
+      <div class="sum-item" style="margin-left:auto"><div class="sum-num" id="sum-pct">—</div><div class="sum-label">Cumplimiento</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Firma del responsable</div>
+      <div class="signature-box" id="sig-box-epp">
+        <span class="sig-placeholder" id="sig-hint-epp">Firme aquí</span>
+        <canvas id="sig-canvas-epp"></canvas>
+        <button class="sig-clear" onclick="clearSig('epp')" style="display:none" id="sig-clear-epp">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="send-row">
+      <button class="btn-send btn-mail" onclick="sendReport('email','epp')">✉ Enviar por correo</button>
+      <button class="btn-send btn-wa" onclick="sendReport('whatsapp','epp')">Enviar por WhatsApp</button>
+    </div>
+    <p class="recipients-note">Destinatarios: patricio_vasquez · goldi_ramirez · franklin_cando · valeria_olivo · lisbeth_tibanquiza · octavio_benalcazar @gruposuperior.com</p>
+  </div>
+
+  <!-- PANEL 1: RECORRIDO -->
+  <div id="panel-1" style="display:none">
+    <div class="section">
+      <div class="section-title">Datos del recorrido</div>
+      <div class="row2">
+        <div class="field-group">
+          <label class="field-label">Responsable</label>
+          <select class="field-input" id="rec-responsable">
+            <option value="">Seleccionar...</option>
+            <option>Patricio Vásquez</option>
+            <option>Goldi Ramírez</option>
+            <option>Franklin Cando</option>
+            <option>Valeria Olivo</option>
+            <option>Lisbeth Tibanquiza</option>
+            <option>Octavio Benalcázar</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Zona inspeccionada</label>
+          <input class="field-input" id="rec-zona" type="text" placeholder="Ej: Planta baja, bodega">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Observaciones generales</label>
+        <textarea class="field-input" id="rec-obs" rows="2" placeholder="Condiciones generales del área..."></textarea>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Hallazgos</div>
+      <div id="hallazgos-list"></div>
+      <button class="btn-add" onclick="addHallazgo()">+ Agregar hallazgo</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Firma del responsable</div>
+      <div class="signature-box" id="sig-box-rec">
+        <span class="sig-placeholder" id="sig-hint-rec">Firme aquí</span>
+        <canvas id="sig-canvas-rec"></canvas>
+        <button class="sig-clear" onclick="clearSig('rec')" style="display:none" id="sig-clear-rec">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="send-row">
+      <button class="btn-send btn-mail" onclick="sendReport('email','rec')">✉ Enviar por correo</button>
+      <button class="btn-send btn-wa" onclick="sendReport('whatsapp','rec')">Enviar por WhatsApp</button>
+    </div>
+    <p class="recipients-note">Destinatarios: patricio_vasquez · goldi_ramirez · franklin_cando · valeria_olivo · lisbeth_tibanquiza · octavio_benalcazar @gruposuperior.com</p>
+  </div>
+
+</div>
+
+<script>
+const DEST = 'patricio_vasquez@gruposuperior.com,goldi_ramirez@gruposuperior.com,franklin_cando@gruposuperior.com,valeria_olivo@gruposuperior.com,lisbeth_tibanquiza@gruposuperior.com,octavio_benalcazar@gruposuperior.com';
+
+const eppItems = [
+  { id:'casco',      label:'Casco de seguridad',         hint:'Estado, ajuste y marcación' },
+  { id:'guantes',    label:'Guantes de trabajo',          hint:'Tipo adecuado al riesgo, sin roturas' },
+  { id:'calzado',    label:'Calzado de seguridad',        hint:'Punta de acero, suela antideslizante' },
+  { id:'lentes',     label:'Lentes de protección',        hint:'Uso correcto según área de trabajo' },
+  { id:'protAud',    label:'Protectores auditivos',       hint:'En zonas con nivel de ruido > 85 dB' },
+  { id:'mascarilla', label:'Mascarilla / respirador',     hint:'Tipo adecuado al contaminante' },
+  { id:'uniforme',   label:'Uniforme / ropa de trabajo',  hint:'Limpio, completo, sin deterioro' },
+  { id:'cofia',      label:'Cofia / protección capilar',  hint:'Obligatoria en producción de alimentos' },
+];
+const dispItems = [
+  { id:'extintores',  label:'Extintores',                     hint:'Carga vigente, pin, manómetro en verde' },
+  { id:'botiquin',    label:'Botiquín de primeros auxilios',   hint:'Completo y con fecha de vencimiento' },
+  { id:'senaletica',  label:'Señalética de seguridad',         hint:'Visible, completa y no deteriorada' },
+  { id:'salidas',     label:'Salidas de emergencia',           hint:'Despejadas, señalizadas, operativas' },
+  { id:'guardas',     label:'Guardas de maquinaria',           hint:'En posición, aseguradas, completas' },
+  { id:'lavaojos',    label:'Lavaojos de emergencia',          hint:'Operativo y de fácil acceso' },
+  { id:'duchas',      label:'Ducha de emergencia',             hint:'Operativa, señalizada y accesible' },
+];
+
+let statuses = {};
+let hallazgoCount = 0;
+let hallazgos = [];
+
+function buildCheckList(items, containerId, prefix) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  items.forEach(item => {
+    const id = prefix + '_' + item.id;
+    statuses[id] = null;
+    const div = document.createElement('div');
+    div.className = 'check-item';
+    div.innerHTML = `
+      <div class="check-label">
+        <span>${item.label}</span>
+        <small>${item.hint}</small>
+        <textarea class="obs-input" id="obs_${id}" placeholder="Describa el problema encontrado..."></textarea>
+      </div>
+      <div class="status-btns">
+        <button class="status-btn ok"  onclick="setStatus('${id}','ok',this)">OK</button>
+        <button class="status-btn nok" onclick="setStatus('${id}','nok',this)">NC</button>
+        <button class="status-btn na"  onclick="setStatus('${id}','na',this)">N/A</button>
+      </div>`;
+    c.appendChild(div);
+  });
+}
+
+function setStatus(id, val, btn) {
+  statuses[id] = val;
+  btn.closest('.status-btns').querySelectorAll('.status-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  const obs = document.getElementById('obs_' + id);
+  if (val === 'nok') obs.classList.add('show'); else obs.classList.remove('show');
+  updateSummary(); updateProgress();
+}
+
+function updateSummary() {
+  const vals = Object.values(statuses);
+  const ok  = vals.filter(v => v==='ok').length;
+  const nok = vals.filter(v => v==='nok').length;
+  const na  = vals.filter(v => v==='na').length;
+  const pct = (ok+nok) > 0 ? Math.round(ok/(ok+nok)*100) : null;
+  document.getElementById('sum-ok').textContent  = ok;
+  document.getElementById('sum-nok').textContent = nok;
+  document.getElementById('sum-na').textContent  = na;
+  document.getElementById('sum-pct').textContent = pct !== null ? pct+'%' : '—';
+  document.getElementById('epp-summary').style.display = vals.some(v=>v!==null) ? 'flex' : 'none';
+}
+
+function updateProgress() {
+  const filled = Object.values(statuses).filter(v=>v!==null).length;
+  document.getElementById('progress').style.width = (filled/Object.keys(statuses).length*100)+'%';
+}
+
+function addHallazgo() {
+  hallazgoCount++;
+  const id = hallazgoCount;
+  hallazgos.push(id);
+  const div = document.createElement('div');
+  div.className = 'hallazgo-card';
+  div.id = 'hall_' + id;
+  div.innerHTML = `
+    <div class="hallazgo-header">
+      <span class="hallazgo-num">Hallazgo #${id}</span>
+      <button class="btn-remove" onclick="removeHallazgo(${id})">Eliminar</button>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Descripción del hallazgo</label>
+      <textarea class="field-input" id="hall_desc_${id}" rows="2" placeholder="Describa la condición insegura observada..."></textarea>
+    </div>
+    <div class="row2">
+      <div class="field-group">
+        <label class="field-label">Ubicación exacta</label>
+        <input class="field-input" id="hall_loc_${id}" type="text" placeholder="Ej: Línea D, puesto 3">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Acción correctiva sugerida</label>
+        <input class="field-input" id="hall_acc_${id}" type="text" placeholder="Acción inmediata...">
+      </div>
+    </div>
+    <div class="field-label" style="margin-bottom:4px">Nivel de riesgo</div>
+    <div class="severity-row">
+      <button class="sev-btn alto"  onclick="setSev(${id},'Alto',this)">Alto</button>
+      <button class="sev-btn medio" onclick="setSev(${id},'Medio',this)">Medio</button>
+      <button class="sev-btn bajo"  onclick="setSev(${id},'Bajo',this)">Bajo</button>
+    </div>`;
+  document.getElementById('hallazgos-list').appendChild(div);
+}
+
+function removeHallazgo(id) {
+  document.getElementById('hall_'+id)?.remove();
+  hallazgos = hallazgos.filter(h=>h!==id);
+}
+
+function setSev(id, val, btn) {
+  document.querySelector('#hall_'+id+' .sev-btn.sel')?.classList.remove('sel');
+  btn.classList.add('sel');
+}
+
+function switchTab(idx) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.getElementById('panel-0').style.display = idx===0?'block':'none';
+  document.getElementById('panel-1').style.display = idx===1?'block':'none';
+}
+
+function sendReport(channel, form) {
+  const dateStr = new Date().toLocaleDateString('es-EC',{year:'numeric',month:'2-digit',day:'2-digit'});
+  let body='', subject='';
+
+  if (form==='epp') {
+    const resp    = document.getElementById('epp-responsable').value || '—';
+    const area    = document.getElementById('epp-area').value || '—';
+    const turno   = document.getElementById('epp-turno').value || '—';
+    const workers = document.getElementById('epp-workers').value || '—';
+    const ok      = document.getElementById('sum-ok').textContent;
+    const nok     = document.getElementById('sum-nok').textContent;
+    const pct     = document.getElementById('sum-pct').textContent;
+    let ncItems = '';
+    [...eppItems,...dispItems].forEach(item => {
+      const id = (eppItems.includes(item)?'epp':'disp')+'_'+item.id;
+      if (statuses[id]==='nok') {
+        const obs = document.getElementById('obs_'+id)?.value || '';
+        ncItems += `\n  - ${item.label}${obs ? ': '+obs : ''}`;
+      }
+    });
+    subject = `Inspecciones SST — EPP/Dispositivos — ${dateStr}`;
+    body = `INSPECCIONES SST — GRUPO SUPERIOR S.A.
+Formato: SST-DM-001/002
+Fecha: ${dateStr}
+Responsable: ${resp}
+Área / Línea: ${area}
+Turno: ${turno}
+Trabajadores evaluados: ${workers}
+
+══════════════════════════════
+RESUMEN DE INSPECCIÓN
+══════════════════════════════
+Conformes (OK): ${ok}
+No conformes (NC): ${nok}
+Cumplimiento: ${pct}
+${ncItems ? '\nNO CONFORMIDADES DETECTADAS:' + ncItems : '\n✓ Sin no conformidades registradas.'}
+
+══════════════════════════════
+Generado por: Inspecciones SST — Grupo Superior S.A.`;
+
+  } else {
+    const resp  = document.getElementById('rec-responsable').value || '—';
+    const zona  = document.getElementById('rec-zona').value || '—';
+    const obs   = document.getElementById('rec-obs').value || '—';
+    let hallText = '';
+    hallazgos.forEach(id => {
+      const desc = document.getElementById('hall_desc_'+id)?.value || '';
+      const loc  = document.getElementById('hall_loc_'+id)?.value || '';
+      const acc  = document.getElementById('hall_acc_'+id)?.value || '';
+      const sev  = document.querySelector('#hall_'+id+' .sev-btn.sel')?.textContent || '—';
+      if (desc) hallText += `\n  #${id} [Riesgo ${sev}] ${desc}\n       Ubicación: ${loc}\n       Acción: ${acc}`;
+    });
+    subject = `Inspecciones SST — Recorrido de planta — ${dateStr}`;
+    body = `RECORRIDO DE PLANTA — GRUPO SUPERIOR S.A.
+Fecha: ${dateStr}
+Responsable: ${resp}
+Zona inspeccionada: ${zona}
+Observaciones generales: ${obs}
+
+══════════════════════════════
+HALLAZGOS
+══════════════════════════════${hallText || '\n  ✓ Sin hallazgos registrados.'}
+
+══════════════════════════════
+Generado por: Inspecciones SST — Grupo Superior S.A.`;
+  }
+
+  if (channel==='email') {
+    window.location.href = `mailto:${DEST}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  } else {
+    window.open(`https://wa.me/?text=${encodeURIComponent(body)}`,'_blank');
+  }
+}
+
+function initSig(suffix) {
+  const canvas  = document.getElementById('sig-canvas-'+suffix);
+  const hint    = document.getElementById('sig-hint-'+suffix);
+  const clearBtn= document.getElementById('sig-clear-'+suffix);
+  const box     = document.getElementById('sig-box-'+suffix);
+  const ctx     = canvas.getContext('2d');
+  let drawing=false, lastX=0, lastY=0;
+  function resize(){ canvas.width=box.offsetWidth; canvas.height=box.offsetHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  function getPos(e){ const r=canvas.getBoundingClientRect(); const s=e.touches?e.touches[0]:e; return[s.clientX-r.left,s.clientY-r.top]; }
+  canvas.addEventListener('mousedown', e=>{ drawing=true; [lastX,lastY]=getPos(e); hint.style.display='none'; clearBtn.style.display='block'; });
+  canvas.addEventListener('mousemove', e=>{ if(!drawing)return; const[x,y]=getPos(e); ctx.beginPath(); ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=1.8; ctx.lineCap='round'; ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke(); [lastX,lastY]=[x,y]; });
+  canvas.addEventListener('mouseup', ()=>drawing=false);
+  canvas.addEventListener('mouseleave', ()=>drawing=false);
+  canvas.addEventListener('touchstart', e=>{ e.preventDefault(); drawing=true; [lastX,lastY]=getPos(e); hint.style.display='none'; clearBtn.style.display='block'; },{passive:false});
+  canvas.addEventListener('touchmove', e=>{ e.preventDefault(); if(!drawing)return; const[x,y]=getPos(e); ctx.beginPath(); ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=1.8; ctx.lineCap='round'; ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke(); [lastX,lastY]=[x,y]; },{passive:false});
+  canvas.addEventListener('touchend', ()=>drawing=false);
+}
+
+function clearSig(suffix){
+  const canvas=document.getElementById('sig-canvas-'+suffix);
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  document.getElementById('sig-hint-'+suffix).style.display='block';
+  document.getElementById('sig-clear-'+suffix).style.display='none';
+}
+
+// INIT
+document.getElementById('date-badge').textContent = new Date().toLocaleDateString('es-EC',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+buildCheckList(eppItems,'epp-list','epp');
+buildCheckList(dispItems,'disp-list','disp');
+initSig('epp');
+initSig('rec');
+</script>
+</body>
+</html>
